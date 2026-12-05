@@ -13,13 +13,21 @@ interface AlunoLinhaProps {
   turmas: Turma[];
   onSalvar: (id: string, dados: AlunoAtualizacaoInput) => Promise<void>;
   onExcluir: (id: string) => Promise<void>;
+  /** Avisa o pai quando a edição abre ou fecha (a busca não esconde linha em edição). */
+  onEdicaoChange?: (id: string, editando: boolean) => void;
 }
 
 const INPUT_CLASSES =
   "w-full rounded-lg border border-border bg-background-elevated px-3 py-2 text-sm text-foreground focus:border-accent-soft focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-soft";
 
-export function AlunoLinha({ aluno, turmas, onSalvar, onExcluir }: AlunoLinhaProps) {
-  const [editando, setEditando] = useState(false);
+export function AlunoLinha({
+  aluno,
+  turmas,
+  onSalvar,
+  onExcluir,
+  onEdicaoChange,
+}: AlunoLinhaProps) {
+  const [editando, setEditandoLocal] = useState(false);
   const [nome, setNome] = useState(aluno.nome);
   const [email, setEmail] = useState(aluno.email);
   const [turmaId, setTurmaId] = useState(aluno.turmaId ?? "");
@@ -28,6 +36,11 @@ export function AlunoLinha({ aluno, turmas, onSalvar, onExcluir }: AlunoLinhaPro
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
+
+  function setEditando(valor: boolean) {
+    setEditandoLocal(valor);
+    onEdicaoChange?.(aluno.id, valor);
+  }
 
   const turmaAtual = turmas.find((turma) => turma.id === aluno.turmaId);
 
