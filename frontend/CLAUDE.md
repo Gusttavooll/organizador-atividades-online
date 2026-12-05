@@ -31,8 +31,10 @@ npm run format       # prettier --write .
 npx tsc --noEmit     # standalone type-check
 ```
 
-There is no automated test suite here yet (no jest/vitest configured).
-Verification today is `tsc` + `eslint` + `next build`, plus manual or
+Unit tests use Vitest (`npm run test`, files in `tests/*.test.ts`); keep
+pure logic in `lib/` so it can be tested there without a browser.
+`npm run typecheck` runs `tsc --noEmit`. Beyond that, verification is
+`eslint` + `next build`, plus manual or
 Playwright-driven smoke checks in a real browser when UI behavior needs
 confirming (dev-server interactivity bugs, in particular, don't show up in
 a static build or in `tsc`/`eslint`).
