@@ -41,4 +41,10 @@ describe("filtrarAlunos", () => {
   it("devolve lista vazia quando ninguém bate", () => {
     expect(filtrarAlunos(ALUNOS, "zé ninguém")).toEqual([]);
   });
+
+  it("nunca esconde um aluno em edição, mesmo que ele não bata com a busca", () => {
+    const emEdicao = new Set(["2"]);
+    expect(filtrarAlunos(ALUNOS, "mari", emEdicao).map((a) => a.id)).toEqual(["2", "3"]);
+    expect(filtrarAlunos(ALUNOS, "zé ninguém", emEdicao).map((a) => a.id)).toEqual(["2"]);
+  });
 });

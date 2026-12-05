@@ -16,7 +16,17 @@ interface AlunosListaClientProps {
 export function AlunosListaClient({ alunosIniciais, turmas }: AlunosListaClientProps) {
   const [alunos, setAlunos] = useState<Aluno[]>(alunosIniciais);
   const [busca, setBusca] = useState("");
-  const alunosVisiveis = filtrarAlunos(alunos, busca);
+  const [emEdicao, setEmEdicao] = useState<ReadonlySet<string>>(new Set());
+  const alunosVisiveis = filtrarAlunos(alunos, busca, emEdicao);
+
+  function handleEdicaoChange(id: string, editando: boolean) {
+    setEmEdicao((atual) => {
+      const proximo = new Set(atual);
+      if (editando) proximo.add(id);
+      else proximo.delete(id);
+      return proximo;
+    });
+  }
 
   async function handleCriar(input: AlunoInput) {
     const novoAluno = await criarAluno(input);
@@ -87,6 +97,7 @@ export function AlunosListaClient({ alunosIniciais, turmas }: AlunosListaClientP
                 turmas={turmas}
                 onSalvar={handleSalvar}
                 onExcluir={handleExcluir}
+                onEdicaoChange={handleEdicaoChange}
               />
             ))
           )}
