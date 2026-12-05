@@ -44,6 +44,27 @@ npm run dev
 Frontend em `http://localhost:3000`, API em `http://localhost:8000`
 (documentação interativa em `http://localhost:8000/docs`).
 
+## Verificadores e CI
+
+O `package.json` da raiz expõe os verificadores do monorepo inteiro — cada
+script roda a parte do frontend e a do backend:
+
+| Script              | Frontend (Next.js)  | Backend (FastAPI)                  |
+| ------------------- | ------------------- | ---------------------------------- |
+| `npm run lint`      | `eslint .`          | `ruff check` + `ruff format --check` |
+| `npm run typecheck` | `tsc --noEmit`      | `mypy app` (strict)                |
+| `npm run build`     | `next build`        | `pip wheel .` (empacota o app)     |
+| `npm run test`      | `vitest run`        | `pytest`                           |
+| `npm run audit`     | `npm audit --audit-level=high` | —                       |
+
+`npm run verify` roda todos em sequência. Para os scripts do backend
+funcionarem localmente, ative antes o venv do backend (`backend/.venv`).
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda os
+jobs **Lint**, **Type check**, **Build**, **Test** e **Dependency check** em
+todo push e PR para `master`, e a branch protection da `master` exige esses
+checks verdes antes de permitir merge.
+
 ## Skill Claude
 
 O repositório inclui uma skill própria do Claude Code,

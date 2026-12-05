@@ -1,0 +1,124 @@
+# CI do Organizador de Atividades Online
+# (base: starter/ci-workflow/ci.yml / gabarito demo-verificadores-nest).
+#
+# Contrato com o package.json da RAIZ: lint, typecheck, build, test e audit.
+# Cada script da raiz roda o verificador do frontend (Next.js) E do backend
+# (FastAPI), então cada job abaixo é um "sensor" que cobre o monorepo inteiro.
+# A branch protection da master exige todos verdes antes do merge.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+# Permissão mínima: os jobs só leem o repositório.
+permissions:
+  contents: read
+
+# Um novo push no mesmo PR/branch cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: npm ci --prefix frontend
+      - run: pip install -e "backend[dev]"
+      # Sem --fix: o CI só aponta o problema, quem corrige é quem commitou.
+      - run: npm run lint
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: npm ci --prefix frontend
+      - run: pip install -e "backend[dev]"
+      # tsc --noEmit (frontend) + mypy --strict (backend)
+      - run: npm run typecheck
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    # Só builda se lint e type check passaram — não gasta runner à toa.
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: npm ci --prefix frontend
+      # next build (frontend) + wheel do pacote (backend)
+      - run: npm run build
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: npm ci --prefix frontend
+      - run: pip install -e "backend[dev]"
+      # vitest (frontend) + pytest (backend)
+      - run: npm run test
+
+  dependency-audit:
+    name: "Dependency check (npm audit)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      # Falha se houver vulnerabilidade "high" ou "critical" no frontend.
+      - run: npm run audit

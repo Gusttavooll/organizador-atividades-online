@@ -2,9 +2,23 @@
   "name": "organizador-atividades-online-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Tooling do monorepo (git hooks). Frontend e backend têm seus próprios projetos.",
+  "description": "Orquestra os verificadores do monorepo (frontend Next.js + backend FastAPI) e os git hooks.",
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint": "npm run lint:frontend && npm run lint:backend",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "lint:backend": "cd backend && python -m ruff check . && python -m ruff format --check .",
+    "typecheck": "npm run typecheck:frontend && npm run typecheck:backend",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "typecheck:backend": "cd backend && python -m mypy app",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "cd backend && python -m pip wheel . --no-deps --quiet -w dist",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "npm --prefix frontend run test",
+    "test:backend": "cd backend && python -m pytest",
+    "audit": "npm --prefix frontend run audit",
+    "verify": "npm run lint && npm run typecheck && npm run build && npm run test && npm run audit"
   },
   "devDependencies": {
     "husky": "^9.1.7"
