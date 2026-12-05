@@ -9,3 +9,6 @@ Thumbs.db
 
 # dependências de tooling da raiz (Husky)
 node_modules/
+
+# saída local do agente revisor (vai como comentário na PR, não no repo)
+revisao.md
